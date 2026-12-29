@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sale Lagi Hai: fashion deals in Pakistan</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;900&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f7f6fb;--card:#fff;--ink:#20132f;--muted:#655a73;--line:#ddd7e8;--pick:#4b1d6b;--on:#fff}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#140d1d;--card:#211730;--ink:#f3eefa;--muted:#b4a8c4;--line:#3b2d4f;--pick:#e3c4ff;--on:#20132f}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif}
+header{background:#3a1156;color:#fff;padding:48px 16px}
+.wrap{max-width:1140px;margin:auto}
+h1{font:900 clamp(2.4rem,8vw,4.8rem)/1 Fraunces,serif;margin:0 0 12px;color:#ffc53d}
+p{margin:0}
+main{padding:16px}
+.row{display:flex;gap:8px;overflow-x:auto;padding:6px 2px}
+button,input,select{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 18px}
+button{cursor:pointer;white-space:nowrap}
+button[aria-pressed=true]{background:var(--pick);border-color:var(--pick);color:var(--on)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+input{flex:1;min-width:200px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px 14px;margin:20px 0}
+article{display:flex;flex-direction:column;gap:4px;position:relative}
+.pic{aspect-ratio:3/4;background:var(--line);border-radius:12px;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover}
+.off{position:absolute;top:10px;left:0;background:#ffc53d;color:#20132f;font-weight:600;padding:3px 12px;border-radius:0 99px 99px 0}
+h2{font-size:1rem;font-weight:400;margin:6px 0 0}
+.price{font:700 1.35rem Fraunces,serif}
+s,small{color:var(--muted)}
+a{color:inherit;font-weight:600}
+h2 a{font-weight:400;text-decoration:none}
+h2 a::after{content:"";position:absolute;inset:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Sale Lagi Hai</h1>
+  <p>Clothes, shoes, watches and jewellery on sale, for men, women and children.</p>
+</div></header>
+<main class="wrap">
+  <div class="row" id="who" role="group" aria-label="Who it is for"></div>
+  <div class="row" id="category" role="group" aria-label="Category"></div>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search items or stores" aria-label="Search">
+    <select id="sort" aria-label="Sort"><option value="off">Biggest discount</option><option value="low">Lowest price</option><option value="high">Highest price</option></select>
+  </div>
+  <p id="status" role="status">Loading deals…</p>
+  <div id="list"></div>
+  <button id="more" hidden>Show more deals</button>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const rs = n => 'Rs ' + Math.round(n).toLocaleString('en-PK');
+const pick = { who: 'Everyone', category: 'All items' };
+let deals = [], shown = 24, updated = '';
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+function chips(id, names) {
+  $(id).replaceChildren(...names.map(n => {
+    const b = el('button', n);
+    b.setAttribute('aria-pressed', pick[id] === n);
+    b.onclick = () => { pick[id] = n; shown = 24; chips(id, names); render(); };
+    return b;
+  }));
+}
+function card(d) {
+  const a = el('article'), pic = el('div', '', 'pic'), h = el('h2'), link = el('a', d.title);
+  if (d.image) {
+    const img = el('img'); img.src = d.image; img.alt = ''; img.loading = 'lazy'; pic.append(img);
+  }
+  if (/^https:\/\//.test(d.url)) link.href = d.url;
+  link.target = '_blank'; link.rel = 'noopener noreferrer';
+  h.append(link);
+  a.append(pic, el('span', d.off + '% off', 'off'), h, el('div', rs(d.price), 'price'), el('s', rs(d.was)), el('small', d.store));
+  return a;
+}
+function render() {
+  const q = $('q').value.trim().toLowerCase(), sort = $('sort').value;
+  const found = deals.filter(d =>
+    (pick.who === 'Everyone' || d.who === pick.who || (pick.who === 'Kids' && ['Boys','Girls'].includes(d.who))) &&
+    (pick.category === 'All items' || d.category === pick.category) &&
+    (d.title + ' ' + d.store).toLowerCase().includes(q)
+  ).sort((a, b) => sort === 'low' ? a.price - b.price : sort === 'high' ? b.price - a.price : b.off - a.off);
+  $('list').replaceChildren(...found.slice(0, shown).map(card));
+  $('more').hidden = found.length <= shown;
+  $('status').textContent = found.length ? found.length + ' deals, updated ' + updated : deals.length ? 'No deals match. Try another category.' : 'No deals available right now. Please check back later.';
+}
+chips('who', ['Everyone','Men','Women','Boys','Girls','Kids','Baby','Unisex']);
+chips('category', ['All items','Clothing','Shoes','Watches','Rings','Bracelets','Jewellery','Bags','Accessories']);
+$('q').oninput = $('sort').onchange = () => { shown = 24; render(); };
+$('more').onclick = () => { shown += 24; render(); };
+fetch('deals.json').then(r => r.json()).then(data => {
+  deals = data.deals; updated = new Date(data.updated).toLocaleDateString('en-PK', { dateStyle: 'medium' }); render();
+}).catch(() => $('status').textContent = 'No deals yet. Run the bot, then reload this page.');
+</script>
+</body>
+</html>
